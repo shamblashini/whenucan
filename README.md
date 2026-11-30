@@ -34,7 +34,7 @@
 The Everyone view shows how each day is filling up. Tap a day to see who said what. The best days show one stroke per person, so you can spot the date that works at a glance.
 
 <div align="center">
-<img src="docs/screenshots/everyone-light.png" alt="The Everyone view, with each day as a stacked column and a list of who answered yes, OK or no on Friday 13 November" width="860">
+<img src="docs/screenshots/everyone-light.png" alt="The Everyone view, with each day as a stacked column and a list of who answered yes, OK or no on Saturday 12 December" width="860">
 </div>
 
 ## Made for phones, too
