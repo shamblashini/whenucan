@@ -55,14 +55,14 @@ export function Dashboard() {
   return (
     <>
       <main className="mx-auto max-w-3xl px-4 py-5">
-        <header className="mb-10 flex items-center justify-between">
+        <header className="mb-6 flex items-center justify-between">
           <Wordmark />
           <button type="button" className="btn btn-quiet" onClick={signOut}>
             {t("dash.signOut")}
           </button>
         </header>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-4xl font-bold tracking-tight">{t("common.yourGroups")}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t("common.yourGroups")}</h1>
           <Link to="/new" className="btn btn-primary">
             {t("dash.newGroup")}
           </Link>
@@ -96,10 +96,8 @@ export function Dashboard() {
           </ul>
         )}
         <section className="mt-16">
-          <h2 className="mb-1 text-xl font-bold">{t("dash.account")}</h2>
-          <p className="mb-3 text-soft">
-            {t("dash.signedInAs", { name: user.name, email: user.email })}
-          </p>
+          <h2 className="text-xl font-bold">{t("dash.account")}</h2>
+          <p className="mb-3 text-soft">{user.email}</p>
           <ConfirmButton label={t("dash.delete")} confirmLabel={t("dash.deleteConfirm")} onConfirm={deleteAccount} />
         </section>
       </main>

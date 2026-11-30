@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { ZodError } from "zod";
-import type { Config } from "@shared/types";
+import type { Config, Stats } from "@shared/types";
 import { authRoutes, cleanupExpired } from "./auth";
 import { ApiError, clientIp, devLoginEnabled, rateLimit, type AppContext, type Env } from "./env";
 import { groupRoutes } from "./groups";
@@ -51,6 +51,14 @@ app.get("/api/config", (c) => {
     repoUrl: c.env.REPO_URL,
   };
   return c.json(config);
+});
+
+// Only a total, so it can be shared between visitors and cached for a while.
+app.get("/api/stats", async (c) => {
+  const row = await c.env.DB.prepare("SELECT n FROM group_total").first<{ n: number }>();
+  const stats: Stats = { groups: row?.n ?? 0 };
+  c.header("Cache-Control", "public, max-age=300");
+  return c.json(stats);
 });
 
 app.route("/", authRoutes);

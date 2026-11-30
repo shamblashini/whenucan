@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { addDays } from "@shared/dates";
-import type { Vote } from "@shared/types";
+import type { Stats, Vote } from "@shared/types";
 import { api, errorMessage } from "../api";
 import { useApp } from "../App";
 import { DayGrid, MarkerTray, type Tally } from "../components/DayGrid";
 import { SiteFooter, useTitle } from "../components/ui";
-import { firstWeekday, localToday } from "../format";
+import { firstWeekday, formatCount, localToday } from "../format";
 import { t } from "../i18n";
 import { useTurnstile } from "../turnstile";
 
@@ -62,6 +62,15 @@ function Demo() {
       />
     </div>
   );
+}
+
+/** Takes up its line while loading, so the page does not jump. Says nothing if there is nothing to show. */
+function GroupTotal() {
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    api<Stats>("/api/stats").then((stats) => setTotal(stats.groups), () => undefined);
+  }, []);
+  return <p className="mt-4 min-h-7 text-soft">{total > 0 && t("landing.groupTotal", { count: formatCount(total) })}</p>;
 }
 
 export function Landing() {
@@ -162,18 +171,7 @@ export function Landing() {
               </p>
             )}
           </div>
-          <ol className="mt-12 max-w-xl space-y-3">
-            {[
-              t("landing.step1"),
-              t("landing.step2"),
-              t("landing.step3"),
-            ].map((step, index) => (
-              <li key={step} className="flex gap-3">
-                <span className="font-bold">{index + 1}.</span>
-                {step}
-              </li>
-            ))}
-          </ol>
+          <GroupTotal />
         </div>
         <Demo />
       </main>

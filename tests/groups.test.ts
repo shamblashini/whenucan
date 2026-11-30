@@ -445,3 +445,43 @@ describe("retention", () => {
     expect((await call("/api/me", { cookie: owner.cookie })).status).toBe(200);
   });
 });
+
+describe("group total", () => {
+  const total = async () => {
+    const response = await call("/api/stats");
+    expect(response.status).toBe(200);
+    return ((await response.json()) as { groups: number }).groups;
+  };
+
+  it("follows every way a group can appear or go away", async () => {
+    expect(await total()).toBe(0);
+    const owner = await createOrganiser();
+    const first = await createGroup(owner.cookie);
+    await createGroup(owner.cookie);
+    expect(await total()).toBe(2);
+
+    expect((await call(`/api/g/${first}`, { method: "DELETE", cookie: owner.cookie })).status).toBe(200);
+    expect(await total()).toBe(1);
+
+    expect((await call("/api/me", { method: "DELETE", cookie: owner.cookie })).status).toBe(200);
+    expect(await total()).toBe(0);
+  });
+
+  it("counts groups removed by the retention job", async () => {
+    const owner = await createOrganiser();
+    const long = new Date(Date.now() - 100 * 86_400_000).toISOString().slice(0, 10);
+    await createGroup(owner.cookie, { startDate: long, endDate: long });
+    expect(await total()).toBe(1);
+    await cleanupExpired(testEnv);
+    expect(await total()).toBe(0);
+  });
+
+  it("is cacheable and reveals only the number", async () => {
+    const owner = await createOrganiser();
+    await createGroup(owner.cookie);
+    const response = await call("/api/stats");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(await response.json()).toEqual({ groups: 1 });
+  });
+});

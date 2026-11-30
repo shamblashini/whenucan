@@ -6,7 +6,7 @@ import { api, errorMessage } from "../api";
 import { useApp } from "../App";
 import { DateRangePicker, type Range } from "../components/DateRangePicker";
 import { ShareLink, Wordmark, useTitle } from "../components/ui";
-import { localToday, timezoneLabel, viewerTimezone } from "../format";
+import { localToday, viewerTimezone } from "../format";
 import { t } from "../i18n";
 
 export function NewGroup() {
@@ -45,7 +45,7 @@ export function NewGroup() {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-5">
-      <header className="mb-8 flex items-center justify-between">
+      <header className="mb-5 flex items-center justify-between">
         <Wordmark />
         <Link to="/dashboard" className="btn btn-quiet">
           {t("common.yourGroups")}
@@ -53,52 +53,41 @@ export function NewGroup() {
       </header>
       {created ? (
         <>
-          <h1 className="mb-2 text-4xl font-bold tracking-tight">{t("new.ready", { name: created.name })}</h1>
-          <p className="mb-5 text-lg">{t("new.readyBody")}</p>
+          <h1 className="mb-4 text-3xl font-bold tracking-tight">{t("new.ready", { name: created.name })}</h1>
           <ShareLink slug={created.slug} groupName={created.name} />
           <Link to={`/g/${created.slug}`} className="btn btn-plain mt-2 w-full">
             {t("new.openCalendar")}
           </Link>
         </>
       ) : (
-        <form onSubmit={submit} className="space-y-6">
-          <h1 className="text-4xl font-bold tracking-tight">{t("new.heading")}</h1>
-          <div>
-            <label className="label" htmlFor="group-name">
-              {t("new.nameLabel")}
-            </label>
-            <input
-              id="group-name"
-              dir="auto"
-              className="field"
-              required
-              autoFocus
-              maxLength={LIMITS.groupNameLength}
-              placeholder={t("new.namePlaceholder")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="group-note">
-              {t("new.noteLabel")}
-            </label>
-            <textarea
-              id="group-note"
-              dir="auto"
-              className="field"
-              rows={2}
-              maxLength={LIMITS.descriptionLength}
-              placeholder={t("new.notePlaceholder")}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <div>
-            <span className="label">{t("new.datesLabel")}</span>
+        <form onSubmit={submit} className="space-y-3">
+          <h1 className="sr-only">{t("new.heading")}</h1>
+          <input
+            id="group-name"
+            dir="auto"
+            className="field text-lg"
+            required
+            autoFocus
+            maxLength={LIMITS.groupNameLength}
+            aria-label={t("new.nameLabel")}
+            placeholder={t("new.nameLabel")}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <textarea
+            id="group-note"
+            dir="auto"
+            className="field"
+            rows={2}
+            maxLength={LIMITS.descriptionLength}
+            aria-label={t("new.noteLabel")}
+            placeholder={t("new.noteLabel")}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          <div role="group" aria-label={t("new.datesLabel")} className="pt-2">
             <DateRangePicker value={range} onChange={setRange} />
           </div>
-          <p className="text-soft">{t("new.timesIn", { zone: timezoneLabel(viewerTimezone()) })}</p>
           {error && (
             <p role="alert" className="font-semibold text-danger">
               {error}

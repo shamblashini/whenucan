@@ -71,12 +71,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="sheet-title">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <h2 id="sheet-title" className="text-2xl font-bold tracking-tight">
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <h2 id="sheet-title" className="text-xl font-bold tracking-tight">
           {title}
         </h2>
-        <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
-          {t("common.close")}
+        <button type="button" className="btn btn-quiet -me-2 min-w-11 text-2xl leading-none" aria-label={t("common.close")} onClick={() => ref.current?.close()}>
+          ×
         </button>
       </div>
       {children}
@@ -183,16 +183,16 @@ export function SiteFooter({ large = false }: { large?: boolean }) {
         <nav aria-label="whenucan" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-soft">
           {config.repoUrl && (
             <>
-              <a href={config.repoUrl} className="inline-flex items-center gap-1.5 underline underline-offset-3 hover:text-ink">
+              <a href={config.repoUrl} className="inline-flex items-center gap-1.5 underline-offset-3 hover:text-ink hover:underline">
                 <GitHubLogo className="h-[1em] w-[1em]" />
                 {t("footer.source")}
               </a>
-              <a href={`${config.repoUrl}/issues`} className="underline underline-offset-3 hover:text-ink">
+              <a href={`${config.repoUrl}/issues`} className="underline-offset-3 hover:text-ink hover:underline">
                 {t("footer.report")}
               </a>
             </>
           )}
-          <Link to="/privacy" className="underline underline-offset-3 hover:text-ink">
+          <Link to="/privacy" className="underline-offset-3 hover:text-ink hover:underline">
             {t("footer.privacy")}
           </Link>
         </nav>
@@ -215,11 +215,11 @@ export function SiteFooter({ large = false }: { large?: boolean }) {
         )}
         <nav aria-label="whenucan" className="flex flex-wrap items-center gap-x-6 gap-y-1">
           {config.repoUrl && (
-            <a href={`${config.repoUrl}/issues`} className="underline underline-offset-3">
+            <a href={`${config.repoUrl}/issues`} className="underline-offset-3 hover:underline">
               {t("footer.report")}
             </a>
           )}
-          <Link to="/privacy" className="underline underline-offset-3">
+          <Link to="/privacy" className="underline-offset-3 hover:underline">
             {t("footer.privacyLong")}
           </Link>
         </nav>

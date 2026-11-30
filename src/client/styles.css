@@ -112,8 +112,6 @@ body {
     min-height: 2.25rem;
     padding: 0.25rem 0.5rem;
     color: var(--soft);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .btn-quiet:hover {
     color: var(--ink);
@@ -168,8 +166,9 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
+    min-width: 0;
     min-height: 3rem;
-    padding: 0 0.9rem;
+    padding: 0 0.5rem;
     border: 2px solid transparent;
     border-radius: 0.7rem 1.1rem 0.9rem 0.6rem / 0.9rem 0.6rem 1.1rem 0.7rem;
     color: var(--on-mark);
@@ -503,7 +502,7 @@ body {
     width: min(34rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - 1.5rem);
     margin: auto;
-    padding: 1.25rem;
+    padding: 1rem 1.25rem 1.25rem;
     background: var(--sheet);
     border: 2px solid var(--ink);
     border-radius: 0.9rem;

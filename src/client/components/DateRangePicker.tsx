@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { addDays, addMonths, daysBetween, eachDay, firstOfMonth, lastOfMonth, weekday } from "@shared/dates";
 import { LIMITS } from "@shared/limits";
-import { firstWeekday, formatDayLong, formatMonth, formatRangeDays, localToday, weekdayLabels } from "../format";
+import { firstWeekday, formatDayLong, formatMonth, localToday, weekdayLabels } from "../format";
 import { t } from "../i18n";
 
 export interface Range {
@@ -92,10 +92,8 @@ export function DateRangePicker({ value, onChange, minDay }: { value: Range; onC
           })}
         </div>
       </div>
-      <p className="mt-2 text-soft" aria-live="polite">
-        {value.end
-          ? t("picker.summary", { range: formatRangeDays(value.start, value.end), count: daysBetween(value.start, value.end) + 1 })
-          : t("picker.tapLast")}
+      <p className="mt-1.5 min-h-6 text-soft" aria-live="polite">
+        {!value.end && t("picker.tapLast")}
       </p>
     </div>
   );

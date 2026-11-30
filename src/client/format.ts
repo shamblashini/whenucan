@@ -72,6 +72,8 @@ export function weekdayLabels(first: number): string[] {
   return short.some((label) => label.length > 5) ? labels("narrow") : short;
 }
 
+export const formatCount = (count: number) => new Intl.NumberFormat(localeTag(), { numberingSystem: "latn" }).format(count);
+
 export const voteLabel = (value: Vote) => t(`vote.${value}`);
 export const VOTES: Vote[] = ["yes", "ok", "no"];
 

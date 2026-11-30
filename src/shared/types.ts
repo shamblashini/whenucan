@@ -8,6 +8,10 @@ export interface Config {
   repoUrl: string;
 }
 
+export interface Stats {
+  groups: number;
+}
+
 export interface Me {
   id: string;
   name: string;

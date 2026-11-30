@@ -1,4 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { en } from "../src/client/i18n/en";
+import uk from "../src/client/i18n/locales/uk";
 
 // Start each test with no test organiser, so repeated runs don't reach the daily group limit.
 // These tests use their own server and data (see playwright.config.ts), not your local groups.
@@ -15,8 +17,8 @@ async function createGroup(page: Page, name: string): Promise<string> {
 
 async function fillNewGroup(page: Page, name: string): Promise<string> {
   await expect(page.getByRole("heading", { name: "New group" })).toBeVisible();
-  await page.getByLabel("What are you planning?").fill(name);
-  await page.getByLabel("Note for the group (optional)").fill("Pick whatever works");
+  await page.getByLabel("What's the plan?").fill(name);
+  await page.getByLabel("Note (optional)").fill("Pick whatever works");
   await page.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByRole("heading", { name: `${name} is ready` })).toBeVisible();
   return page.getByLabel("Share link").inputValue();
@@ -43,7 +45,7 @@ test("a group, from creation to agreeing on a time", async ({ page, browser }) =
 
   // A stranger with the link needs only a name.
   const anna = await guest(browser, url, "Anna");
-  await expect(anna.getByText("1 person so far")).toBeVisible();
+  await expect(anna.getByRole("button", { name: "Anna. Not you?" })).toBeVisible();
 
   // Mark days: tap to set, tap again to clear, change marker, drag across several.
   const days = openDays(anna);
@@ -76,14 +78,14 @@ test("a group, from creation to agreeing on a time", async ({ page, browser }) =
 
   // Proposal, seen live by someone else.
   const bob = await guest(browser, url, "Bob");
-  await anna.getByRole("button", { name: "Propose a time" }).click();
-  await anna.getByLabel("What's the plan? (optional)").fill("Pizza");
-  await anna.getByRole("button", { name: "Add proposal" }).click();
+  await anna.getByRole("button", { name: "Propose", exact: true }).click();
+  await anna.getByLabel("What's the plan?").fill("Pizza");
+  await anna.getByRole("button", { name: "Add", exact: true }).click();
   await expect(anna.getByText("Pizza")).toBeVisible();
-  await expect(anna.getByRole("button", { name: "Remove proposal" })).toBeVisible();
+  await expect(anna.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
 
   await expect(bob.getByText("Pizza")).toBeVisible({ timeout: 15_000 });
-  await expect(bob.getByRole("button", { name: "Remove proposal" })).toHaveCount(0);
+  await expect(bob.getByRole("button", { name: "Remove", exact: true })).toHaveCount(0);
   const answer = bob.getByRole("group", { name: "Your answer" });
   await answer.getByRole("button", { name: "OK" }).click();
   await expect(answer.getByRole("button", { name: "OK" })).toHaveAttribute("aria-pressed", "true");
@@ -97,7 +99,7 @@ test("a group, from creation to agreeing on a time", async ({ page, browser }) =
 
   // Same name on another device means the same person, whatever the case.
   const annaAgain = await guest(browser, url, "ANNA");
-  await expect(annaAgain.getByText("2 people so far")).toBeVisible();
+  await expect(annaAgain.getByRole("button", { name: "Anna. Not you?" })).toBeVisible();
   await expect(openDays(annaAgain).nth(row + 1)).toHaveAttribute("data-vote", "ok");
 
   expect(errors).toEqual([]);
@@ -120,11 +122,11 @@ test("the landing page offers your groups only once you have some", async ({ pag
   const create = page.getByRole("link", { name: "Create a group" });
   await expect(create).toBeVisible();
   await expect(page.getByRole("link", { name: "Your groups" })).toHaveCount(0);
-  const text = (await page.getByText("Send your group one link").boundingBox())!;
+  const text = (await page.getByText(en["landing.tagline"]).boundingBox())!;
   expect((await create.boundingBox())!.width).toBeCloseTo(text.width, 0);
   await expect(page.getByRole("link", { name: "Report a problem" })).toHaveAttribute("href", /\/issues$/);
   await page.getByRole("link", { name: "Account" }).click();
-  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete account" })).toBeVisible();
 
   // A reload must not look signed out while the account is still loading.
   await page.route("**/api/me", async (route) => {
@@ -143,6 +145,15 @@ test("the landing page offers your groups only once you have some", async ({ pag
   await expect(page.getByRole("link", { name: "Account" })).toHaveCount(0);
 });
 
+test("the landing page shows how many groups exist", async ({ page, browser }) => {
+  await createGroup(page, "Counted");
+  const context = await browser.newContext();
+  const visitor = await context.newPage();
+  await visitor.goto("/");
+  await expect(visitor.getByText(/^Groups right now: \d+$/)).toBeVisible();
+  await context.close();
+});
+
 test("best days show who can make it", async ({ page, browser }) => {
   const url = await createGroup(page, `Picnic ${Date.now()}`);
   const anna = await guest(browser, url, "Anna");
@@ -157,12 +168,12 @@ test("best days show who can make it", async ({ page, browser }) => {
   await expect(bobFirst).toHaveAttribute("data-vote", "no");
 
   const best = anna.locator(".best-day").first();
-  await expect(best).toContainText("1 of 2 can make it", { timeout: 15_000 });
-  await expect(best).toContainText("Can't: Bob");
-  await expect(best).toContainText("1 yes");
+  await expect(best).toContainText("1 of 2 can come", { timeout: 15_000 });
   await best.click();
   await expect(anna.getByRole("tab", { name: "Everyone" })).toHaveAttribute("aria-selected", "true");
   await expect(anna.locator('button[data-day][data-selected="true"]')).toBeVisible();
+  // Names are one tap away, in the day detail.
+  await expect(anna.locator("dd", { hasText: "Bob" })).toBeVisible();
 });
 
 test("a proposal can go to Google Calendar, with the clock format of the visitor", async ({ page, browser }) => {
@@ -173,22 +184,22 @@ test("a proposal can go to Google Calendar, with the clock format of the visitor
   await warsaw.goto(url);
   await warsaw.getByLabel("What's your name?").fill("Wanda");
   await warsaw.getByRole("button", { name: "Continue" }).click();
-  await warsaw.getByRole("button", { name: "Propose a time" }).click();
-  await warsaw.getByLabel("What's the plan? (optional)").fill("Pizza");
+  await warsaw.getByRole("button", { name: "Propose", exact: true }).click();
+  await warsaw.getByLabel("What's the plan?").fill("Pizza");
   await warsaw.getByLabel("From").fill("18:30");
   await warsaw.getByLabel("To", { exact: true }).fill("21:00");
-  await warsaw.getByRole("button", { name: "Add proposal" }).click();
+  await warsaw.getByRole("button", { name: "Add", exact: true }).click();
   const row = warsaw.locator("li", { hasText: "Pizza" });
   await expect(row).toContainText("18:30");
   await expect(row).toContainText("21:00");
 
-  const link = row.getByRole("link", { name: "Add to Google Calendar" });
+  const link = row.getByRole("link", { name: "Google Calendar" });
   const target = new URL((await link.getAttribute("href"))!);
   expect(target.searchParams.get("dates")).toMatch(/^\d{8}T183000\/\d{8}T210000$/);
   expect(target.searchParams.get("text")).toMatch(/^Pizza \(Dinner /);
   expect(target.searchParams.get("details")).toContain(url);
 
-  const ics = await row.getByRole("link", { name: "Apple, Outlook and other calendars" }).getAttribute("href");
+  const ics = await row.getByRole("link", { name: "Other calendars" }).getAttribute("href");
   const file = await warsaw.request.get(ics!);
   expect(file.headers()["content-type"]).toContain("text/calendar");
   expect(await file.text()).toMatch(/SUMMARY:Pizza \(Dinner /);
@@ -205,13 +216,13 @@ test("the page follows the browser's language, and the footer is small away from
   const german = await (await browser.newContext({ locale: "de-DE" })).newPage();
   await german.goto("/");
   await expect(german.locator("html")).toHaveAttribute("lang", "de-DE");
-  await expect(german.getByText("Send your group one link")).toHaveCount(0);
+  await expect(german.getByText(en["landing.tagline"])).toHaveCount(0);
 
   // There is no Russian translation on purpose, so Russian browsers get Ukrainian.
   const russian = await (await browser.newContext({ locale: "ru-RU" })).newPage();
   await russian.goto("/");
   await expect(russian.locator("html")).toHaveAttribute("lang", "uk");
-  await expect(russian.getByText("Надішли групі одне посилання")).toBeVisible();
+  await expect(russian.getByText(uk["landing.tagline"])).toBeVisible();
 
   const page = await (await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 780 } })).newPage();
   await page.goto("/");
@@ -243,7 +254,7 @@ test("right-to-left languages mirror the page and keep working", async ({ page, 
   expect((await days.nth(row).boundingBox())!.x).toBeGreaterThan((await days.nth(row + 1).boundingBox())!.x);
   await expect(arabic.locator("header bdi").first()).toHaveText("whenucan?");
   // Weekday names fit their columns.
-  const labels = arabic.locator("section .grid > div.text-center");
+  const labels = arabic.locator("section .grid").first().locator("> div.text-center");
   await expect(labels).toHaveCount(7);
   for (const box of await labels.evaluateAll((cells) => cells.map((cell) => cell.scrollWidth - cell.clientWidth))) expect(box).toBeLessThanOrEqual(0);
   const heading = await arabic.locator("section h3").first().innerText();
@@ -291,7 +302,7 @@ test("the organiser can remove people and replace the link", async ({ page, brow
 
   const row = page.locator("li", { hasText: "Mallory" });
   await row.getByRole("button", { name: "Remove" }).click();
-  await row.getByRole("button", { name: "Click again to remove" }).click();
+  await row.getByRole("button", { name: "Sure?" }).click();
   await expect(page.getByText("Mallory removed")).toBeVisible();
 
   await mallory.getByRole("radio", { name: "Yes" }).click();
@@ -299,12 +310,12 @@ test("the organiser can remove people and replace the link", async ({ page, brow
   await expect(mallory.getByRole("alert")).toContainText("removed");
 
   await page.getByRole("button", { name: "Replace link" }).click();
-  await page.getByRole("button", { name: "Click again to replace" }).click();
+  await page.getByRole("button", { name: "Sure?" }).click();
   await expect(page).not.toHaveURL(url);
   await expect(page.getByRole("heading", { name: "Days", exact: true })).toBeVisible();
 
   await mallory.goto(url);
-  await expect(mallory.getByRole("heading", { name: "This link does not work any more" })).toBeVisible();
+  await expect(mallory.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
 });
 
 test("scrolling on a touchscreen doesn't mark a day, and a tap does", async ({ browser }) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { addDays } from "@shared/dates";
 import { LIMITS } from "@shared/limits";
 import type { GroupMeta, GroupState, JoinResult, Participant, Proposal, Vote } from "@shared/types";
@@ -9,7 +9,7 @@ import { DateRangePicker, type Range } from "../components/DateRangePicker";
 import { DayGrid, MarkerTray, type Tally } from "../components/DayGrid";
 import { ConfirmButton, Glyph, ShareLink, Sheet, SiteFooter, Spinner, Wordmark, shareUrl, useTitle, useToast } from "../components/ui";
 import {
-  VOTES, formatDayLong, formatList, formatDayNumber, formatMonthShort, formatProposalTime, formatRangeDays, formatWeekday, googleCalendarUrl, localToday,
+  VOTES, formatDayLong, formatList, formatDayNumber, formatMonthShort, formatProposalTime, formatWeekday, googleCalendarUrl, localToday,
   timezoneLabel, viewerTimezone, voteLabel,
 } from "../format";
 import { t } from "../i18n";
@@ -151,18 +151,16 @@ function JoinScreen({ meta, notice, onJoined }: { meta: GroupMeta; notice: strin
     <>
       <main className="mx-auto max-w-xl px-4 py-5">
         <Wordmark />
-        <h1 className="wordmark mt-14 mb-2 text-[clamp(2.5rem,10vw,4.5rem)] leading-none break-words"><bdi>{meta.name}</bdi></h1>
-        <p className="mb-2 text-lg font-semibold">{formatRangeDays(meta.startDate, meta.endDate)}</p>
-        {meta.description && <p className="mb-2 text-lg">{meta.description}</p>}
-        <form onSubmit={submit} className="mt-8">
-          <label className="label text-lg" htmlFor="your-name">
-            {t("join.nameLabel")}
-          </label>
+        <h1 className="wordmark mt-8 mb-2 text-[clamp(2.25rem,10vw,4.5rem)] leading-none break-words"><bdi>{meta.name}</bdi></h1>
+        {meta.description && <p dir="auto" className="text-soft">{meta.description}</p>}
+        <form onSubmit={submit} className="mt-6">
           <div className="flex gap-2">
             <input
               id="your-name"
               dir="auto"
               className="field text-lg"
+              aria-label={t("join.nameLabel")}
+              placeholder={t("join.nameLabel")}
               autoFocus
               autoComplete="given-name"
               autoCapitalize="words"
@@ -183,7 +181,7 @@ function JoinScreen({ meta, notice, onJoined }: { meta: GroupMeta; notice: strin
           )}
         </form>
         {meta.names.length > 0 && (
-          <div className="mt-6">
+          <div className="mt-5">
             <p className="mb-2 text-soft">{t("join.beenHere")}</p>
             <div className="flex flex-wrap gap-1.5">
               {meta.names.map((existing) => (
@@ -194,9 +192,6 @@ function JoinScreen({ meta, notice, onJoined }: { meta: GroupMeta; notice: strin
             </div>
           </div>
         )}
-        <p className="mt-8 text-soft">
-          {t("join.warning")}
-        </p>
       </main>
       <SiteFooter />
     </>
@@ -258,8 +253,6 @@ function Planner({
   if (!state) return <Spinner />;
 
   const group = state.group;
-  const names = new Map(state.participants.map((p) => [p.id, p.name]));
-  const answeredAny = Object.keys(mine).some((day) => mine[day]);
   const defaultDay = best[0]?.day ?? (today > group.startDate && today <= group.endDate ? today : group.startDate);
 
   const showDay = (day: string) => {
@@ -269,39 +262,42 @@ function Planner({
 
   return (
     <>
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-4">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 pt-3">
         <Wordmark />
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="font-semibold">{identity.name}</span>
-          <button type="button" className="btn btn-quiet" onClick={() => onLeave()}>
-            {t("group.notYou")}
+        <div className="flex min-w-0 items-center gap-1">
+          <button
+            type="button"
+            className="btn btn-quiet min-w-0 px-2 font-semibold text-ink"
+            title={t("group.notYou")}
+            aria-label={`${identity.name}. ${t("group.notYou")}`}
+            onClick={() => onLeave()}
+          >
+            <bdi className="truncate">{identity.name}</bdi>
+            <SwitchIcon />
           </button>
           {meta.isOwner && (
-            <button type="button" className="btn btn-quiet" onClick={() => setOrganising(true)}>
-              {t("group.organise")}
+            <button type="button" className="btn btn-quiet px-2" title={t("group.organise")} aria-label={t("group.organise")} onClick={() => setOrganising(true)}>
+              <GearIcon />
             </button>
           )}
-          <button type="button" className="btn btn-plain" onClick={() => setSharing(true)}>
-            {t("group.shareLink")}
+          <button type="button" className="btn btn-plain min-h-10 px-3" aria-label={t("group.shareLink")} onClick={() => setSharing(true)}>
+            {t("share.share")}
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-6">
-        <div className="mb-6">
-          <h1 className="wordmark text-[clamp(2.25rem,7vw,4rem)] leading-none break-words"><bdi>{group.name}</bdi></h1>
-          <p className="mt-2 text-lg font-semibold">
-            {t("group.summary", { range: formatRangeDays(group.startDate, group.endDate), count: state.participants.length })}
-          </p>
-          {group.description && <p className="mt-1 max-w-2xl text-lg">{group.description}</p>}
+      <main className="mx-auto max-w-6xl px-4 pt-3">
+        <div className="mb-4">
+          <h1 className="wordmark text-[clamp(1.9rem,7vw,4rem)] leading-none break-words"><bdi>{group.name}</bdi></h1>
+          {group.description && <p dir="auto" className="mt-1.5 max-w-2xl text-soft">{group.description}</p>}
         </div>
 
-        <div className="grid items-start gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
           <section aria-labelledby="days-heading">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 id="days-heading" className="text-2xl font-bold tracking-tight">
-                {t("group.days")}
-              </h2>
+            <h2 id="days-heading" className="sr-only">
+              {t("group.days")}
+            </h2>
+            <div className="mb-3 flex">
               <div role="tablist" aria-label={t("group.calendarView")} className="flex rounded-lg border-[1.5px] border-ink p-0.5">
                 {(["mine", "everyone"] as const).map((value) => (
                   <button
@@ -317,9 +313,6 @@ function Planner({
                 ))}
               </div>
             </div>
-            {mode === "mine" && !answeredAny && (
-              <p className="mb-3 font-medium">{t("group.markHint")}</p>
-            )}
             {mode === "everyone" && <EveryoneLegend />}
             <DayGrid
               startDate={group.startDate}
@@ -362,17 +355,12 @@ function Planner({
             {viewerTimezone() !== group.timezone && state.proposals.length > 0 && (
               <p className="mb-2 text-soft">{t("proposals.timesIn", { zone: timezoneLabel(group.timezone) })}</p>
             )}
-            {state.proposals.length === 0 ? (
-              <p className="border-t-[1.5px] border-rule pt-4 text-lg">
-                {t("proposals.empty")}
-              </p>
-            ) : (
+            {state.proposals.length > 0 && (
               <ul className="border-t-[1.5px] border-rule">
                 {state.proposals.map((proposal) => (
                   <ProposalRow
                     key={proposal.id}
                     proposal={proposal}
-                    names={names}
                     participants={state.participants}
                     me={identity.id}
                     canDelete={meta.isOwner || proposal.createdBy === identity.id}
@@ -417,7 +405,6 @@ function Planner({
 
       {sharing && (
         <Sheet title={t("group.shareTitle")} onClose={() => setSharing(false)}>
-          <p className="mb-3">{t("group.shareBody")}</p>
           <ShareLink slug={slug} groupName={group.name} />
         </Sheet>
       )}
@@ -453,11 +440,6 @@ function Planner({
   );
 }
 
-function namesText(names: string[]): string {
-  if (names.length <= 3) return formatList(names);
-  return t("best.namesMore", { names: formatList(names.slice(0, 3)), count: names.length - 3 });
-}
-
 function BestDays({
   best, state, onShow,
 }: {
@@ -472,15 +454,9 @@ function BestDays({
       <ol className="border-t-[1.5px] border-rule">
         {best.map(({ day, tally }, index) => {
           const votes = state.days[day] ?? {};
-          const said = (value: Vote) => people.filter((p) => votes[p.id] === value).map((p) => p.name);
           const waiting = people.filter((p) => !votes[p.id]).map((p) => p.name);
           const can = tally.yes + tally.ok;
           const everyone = people.length > 1 && can === people.length;
-          const details = [
-            formatList([tally.yes ? t("best.yesCount", { count: tally.yes }) : "", tally.ok ? t("best.okCount", { count: tally.ok }) : ""].filter(Boolean)),
-            tally.no > 0 && t("best.cant", { names: namesText(said("no")) }),
-            waiting.length > 0 && t("best.waiting", { names: namesText(waiting) }),
-          ].filter(Boolean);
           return (
             <li key={day} className="border-b-[1.5px] border-rule">
               <button type="button" className="best-day" onClick={() => onShow(day)}>
@@ -506,11 +482,6 @@ function BestDays({
                     )}
                     {waiting.map((name) => <span key={name} className="who-waiting" />)}
                   </span>
-                  {details.map((detail) => (
-                    <span key={detail as string} className="block text-soft">
-                      {detail}
-                    </span>
-                  ))}
                 </span>
               </button>
             </li>
@@ -530,7 +501,6 @@ function EveryoneLegend() {
           {voteLabel(value)}
         </span>
       ))}
-      <span>{t("group.tapDayHint")}</span>
     </p>
   );
 }
@@ -565,6 +535,23 @@ function DayDetail({ day, state, onPropose }: { day: string; state: GroupState; 
   );
 }
 
+function SwitchIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-soft" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" />
+    </svg>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="10" cy="10" r="2.6" />
+      <path d="M8.6 2.5h2.8l.4 2 1.6.9 1.9-.7 1.4 2.4-1.5 1.3v1.9l1.5 1.3-1.4 2.4-1.9-.7-1.6.9-.4 2H8.6l-.4-2-1.6-.9-1.9.7-1.4-2.4 1.5-1.3V9.1L3.3 7.8l1.4-2.4 1.9.7 1.6-.9z" />
+    </svg>
+  );
+}
+
 function CalendarIcon() {
   return (
     <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -575,10 +562,9 @@ function CalendarIcon() {
 }
 
 function ProposalRow({
-  proposal, names, participants, me, canDelete, calendarUrl, icsUrl, onVote, onDelete,
+  proposal, participants, me, canDelete, calendarUrl, icsUrl, onVote, onDelete,
 }: {
   proposal: Proposal;
-  names: Map<string, string>;
   participants: Participant[];
   me: string;
   canDelete: boolean;
@@ -588,7 +574,8 @@ function ProposalRow({
   onDelete: () => Promise<void>;
 }) {
   const mine = proposal.votes[me];
-  const creator = names.get(proposal.createdBy);
+  // Calendar buttons only for people who said they can come, so the list stays short.
+  const going = mine === "yes" || mine === "ok";
   const list = (value: Vote) => participants.filter((p) => proposal.votes[p.id] === value).map((p) => p.name);
   const waiting = participants.filter((p) => !proposal.votes[p.id]).map((p) => p.name);
   return (
@@ -596,8 +583,7 @@ function ProposalRow({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-[1_1_16rem]">
           <p className="text-xl font-bold leading-snug">{formatProposalTime(proposal.startsAt, proposal.endsAt)}</p>
-          {proposal.title && <p className="text-lg break-words">{proposal.title}</p>}
-          <p className="text-soft">{creator ? t("proposal.by", { name: creator }) : t("proposal.byUnknown")}</p>
+          {proposal.title && <p dir="auto" className="text-lg break-words">{proposal.title}</p>}
         </div>
         <div className="flex flex-[1_1_14rem] gap-1.5 sm:max-w-xs" role="group" aria-label={t("proposal.yourAnswer")}>
           {VOTES.map((value) => (
@@ -635,19 +621,25 @@ function ProposalRow({
           </div>
         )}
       </dl>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="btn btn-plain min-h-9 px-3 py-1">
-          <CalendarIcon />
-          {t("proposal.addToCalendar")}
-        </a>
-        <a href={icsUrl} target="_self" className="btn btn-plain min-h-9 px-3 py-1">
-          <CalendarIcon />
-          {t("proposal.addToOtherCalendar")}
-        </a>
-        {canDelete && (
-          <ConfirmButton label={t("proposal.remove")} confirmLabel={t("proposal.removeConfirm")} onConfirm={onDelete} className="btn btn-quiet" />
-        )}
-      </div>
+      {(going || canDelete) && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          {going && (
+            <>
+              <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="btn btn-plain min-h-9 px-3 py-1">
+                <CalendarIcon />
+                {t("proposal.addToCalendar")}
+              </a>
+              <a href={icsUrl} target="_self" className="btn btn-plain min-h-9 px-3 py-1">
+                <CalendarIcon />
+                {t("proposal.addToOtherCalendar")}
+              </a>
+            </>
+          )}
+          {canDelete && (
+            <ConfirmButton label={t("proposal.remove")} confirmLabel={t("proposal.removeConfirm")} onConfirm={onDelete} className="btn btn-quiet" />
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -700,30 +692,24 @@ function ProposalForm({
   const minDay = today > startDate && today <= endDate ? today : startDate;
   return (
     <Sheet title={t("form.title")} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
-        <div>
-          <label className="label" htmlFor="proposal-title">
-            {t("form.plan")}
-          </label>
-          <input
-            id="proposal-title"
-            dir="auto"
-            className="field"
-            maxLength={LIMITS.proposalTitleLength}
-            placeholder={t("form.planPlaceholder")}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="proposal-day">
-            {longer ? t("form.startDate") : t("form.date")}
-          </label>
+      <form onSubmit={submit} className="space-y-3">
+        <input
+          id="proposal-title"
+          dir="auto"
+          className="field"
+          maxLength={LIMITS.proposalTitleLength}
+          aria-label={t("form.plan")}
+          placeholder={t("form.plan")}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <div className="flex items-center gap-2">
           <input
             id="proposal-day"
-            className="field"
+            className="field min-w-0"
             type="date"
             required
+            aria-label={longer ? t("form.startDate") : t("form.date")}
             min={minDay}
             max={endDate}
             value={day}
@@ -732,37 +718,27 @@ function ProposalForm({
               if (endDay < e.target.value) setEndDay(e.target.value);
             }}
           />
+          {longer && (
+            <>
+              <span aria-hidden="true">–</span>
+              <input
+                id="proposal-end-day"
+                className="field min-w-0"
+                type="date"
+                required
+                aria-label={t("form.endDate")}
+                min={day}
+                max={addDays(endDate, 1)}
+                value={endDay}
+                onChange={(e) => setEndDay(e.target.value)}
+              />
+            </>
+          )}
         </div>
-        {longer && (
-          <div>
-            <label className="label" htmlFor="proposal-end-day">
-              {t("form.endDate")}
-            </label>
-            <input
-              id="proposal-end-day"
-              className="field"
-              type="date"
-              required
-              min={day}
-              max={addDays(endDate, 1)}
-              value={endDay}
-              onChange={(e) => setEndDay(e.target.value)}
-            />
-          </div>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label" htmlFor="proposal-from">
-              {t("form.from")}
-            </label>
-            <input id="proposal-from" className="field" type="time" required value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="proposal-to">
-              {t("form.to")}
-            </label>
-            <input id="proposal-to" className="field" type="time" required value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
+        <div className="flex items-center gap-2">
+          <input id="proposal-from" className="field min-w-0" type="time" required aria-label={t("form.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
+          <span aria-hidden="true">–</span>
+          <input id="proposal-to" className="field min-w-0" type="time" required aria-label={t("form.to")} value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-soft">
@@ -848,21 +824,30 @@ function OrganiserSheet({
 
   return (
     <Sheet title={t("org.title")} onClose={onClose}>
-      <form onSubmit={save} className="space-y-4">
+      <form onSubmit={save} className="space-y-3">
+        <input
+          id="edit-name"
+          dir="auto"
+          className="field"
+          required
+          maxLength={LIMITS.groupNameLength}
+          aria-label={t("org.nameLabel")}
+          placeholder={t("org.nameLabel")}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <textarea
+          id="edit-note"
+          dir="auto"
+          className="field"
+          rows={2}
+          maxLength={LIMITS.descriptionLength}
+          aria-label={t("org.noteLabel")}
+          placeholder={t("org.noteLabel")}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
         <div>
-          <label className="label" htmlFor="edit-name">
-            {t("org.nameLabel")}
-          </label>
-          <input id="edit-name" dir="auto" className="field" required maxLength={LIMITS.groupNameLength} value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="edit-note">
-            {t("org.noteLabel")}
-          </label>
-          <textarea id="edit-note" dir="auto" className="field" rows={2} maxLength={LIMITS.descriptionLength} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </div>
-        <div>
-          <span className="label">{t("org.dates")}</span>
           <DateRangePicker value={range} onChange={setRange} minDay={group.startDate < today ? group.startDate : today} />
           {shrinks && <p className="mt-1 font-semibold">{t("org.shrinkWarning")}</p>}
         </div>
@@ -878,7 +863,6 @@ function OrganiserSheet({
 
       <section className="mt-8">
         <h3 className="mb-1 text-lg font-bold">{t("org.people")}</h3>
-        <p className="mb-2 text-soft">{t("org.peopleBody")}</p>
         <ul className="border-t-[1.5px] border-rule">
           {state.participants.map((person) => (
             <li key={person.id} className="flex items-center justify-between gap-2 border-b-[1.5px] border-rule py-1.5">
@@ -902,9 +886,7 @@ function OrganiserSheet({
         </ul>
       </section>
 
-      <section className="mt-8">
-        <h3 className="mb-1 text-lg font-bold">{t("org.replaceHeading")}</h3>
-        <p className="mb-2 text-soft">{t("org.replaceBody")}</p>
+      <div className="mt-8 flex flex-wrap gap-2">
         <ConfirmButton
           label={t("org.replace")}
           confirmLabel={t("org.replaceConfirm")}
@@ -922,11 +904,6 @@ function OrganiserSheet({
             })
           }
         />
-      </section>
-
-      <section className="mt-8">
-        <h3 className="mb-1 text-lg font-bold">{t("org.deleteHeading")}</h3>
-        <p className="mb-2 text-soft">{t("org.deleteBody")}</p>
         <ConfirmButton
           label={t("org.delete")}
           confirmLabel={t("org.deleteConfirm")}
@@ -940,12 +917,8 @@ function OrganiserSheet({
             })
           }
         />
-      </section>
-      <p className="mt-6">
-        <Link to="/dashboard" className="underline underline-offset-3">
-          {t("org.allGroups")}
-        </Link>
-      </p>
+      </div>
+      <p className="mt-2 text-soft">{t("org.replaceBody")}</p>
     </Sheet>
   );
 }

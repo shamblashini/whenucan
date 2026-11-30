@@ -25,7 +25,8 @@
 | Languages | Own small `t()` with `Intl.PluralRules`, one lazy-loaded file per language | About 40 lines cover everything needed, and visitors download only their language. The API sends error keys, and the browser translates them. |
 | Calendars and digits | Always Gregorian, always Latin digits | The day grid is Gregorian, so a Persian or Thai default calendar would label months that don't match it. Latin digits keep dates, grid numbers and counts alike. |
 | Clock format | 24-hour unless the language uses 12-hour and the time zone is outside Europe | Browsers only reveal a format through the language, and many people in Europe use an en-US browser. The time inputs in the form are native, so they follow the browser's own format, which a page cannot change. |
-| Database access | Plain D1 SQL | Six small tables do not justify an ORM. |
+| Group total on the landing page | A one-row counter kept by triggers, cached for 5 minutes | `COUNT(*)` would read every group on every visit. The counter costs one row read, and one extra row write when a group is created or deleted. It holds only a number. |
+| Database access | Plain D1 SQL | Seven small tables do not justify an ORM. |
 
 Left out on purpose, to keep it simple: calendar export, locking a final date,
 closing a group, notifications, email.
